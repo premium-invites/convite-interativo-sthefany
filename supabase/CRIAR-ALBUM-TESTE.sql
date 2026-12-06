@@ -5,7 +5,7 @@
 -- Pode repetir: as QUATRO politicas sao criadas ou atualizadas.
 DO $album_premium$
 DECLARE
-  v_evento text := 'sthefany-29/01/2027'; -- EDITE SOMENTE AQUI
+  v_evento text := 'sthefany-29-01-2027'; -- EDITE SOMENTE AQUI
   v_nome text;
   v_seq text;
   v_cmd text;
