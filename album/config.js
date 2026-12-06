@@ -11,8 +11,8 @@ window.ALBUM_CONFIG = {
   bucket: "fotos-eventos",           // fotos com moldura + miniaturas
   bucketOriginais: "originais-eventos", // fotos originais PRIVADAS
 
-  // EDITE O IDENTIFICADOR (igual ao da política SQL e exclusivo por cliente)
-  eventoId: "sthefany-29/01/2027",
+  // EDITE O IDENTIFICADOR (igual ao da política SQL; somente letras minúsculas, números e hífens; nunca barras).
+  eventoId: "sthefany-29-01-2027",
 
   // EDITE TEXTOS DESTE ÁLBUM
   evento: {
