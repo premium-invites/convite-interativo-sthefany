@@ -56,7 +56,8 @@ window.CONFIG = {
     coletarFaixaEtaria: true,
     exigirNomeAcompanhantes: true,
     exigirParentescoAcompanhantes: true,
-    maxAcompanhantes: 3  // número adicional à pessoa titular, até 20; replicar no SQL
+    semLimiteAcompanhantes: true, // true = livre; false = usar maxAcompanhantes
+    maxAcompanhantes: 3  // usado somente quando semLimiteAcompanhantes=false
   },
 
   // E-MAIL: no arquivo supabase/sql/03-configurar-notificacoes-email.sql,
