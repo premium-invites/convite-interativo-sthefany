@@ -42,18 +42,21 @@ window.CONFIG = {
   // Os dados do banco e a autorização da cliente são configurados separadamente
   // no Supabase (consulte documentacao/RSVP-INSTALACAO.md).
   confirmacao: {
-    usarListaSupabase: false,  // TROQUE APENAS ESTE true/false PARA ALTERNAR O MODO
-    eventoId: "cliente-exemplo-2027",  // deve corresponder a rsvp_eventos.evento_id
+    usarListaSupabase: true,  // TROQUE APENAS ESTE true/false PARA ALTERNAR O MODO
+    eventoId: "sthefany-29-01-2027",  // deve corresponder a rsvp_eventos.evento_id
     supabaseUrl: "https://fzmwqtfcjxqmblraoxoc.supabase.co",  // MESMO PROJETO do Premium Invites
     supabasePublishableKey: "sb_publishable_jahCYyiTSKOCXw9vhEwfkA_oizjGWw5", // publicável; nunca chave secreta
-    funcao: "rsvp",             // nome da Edge Function publicada no Supabase
+    funcao: "rsvp-v18",             // nome da Edge Function publicada no Supabase
     painel: "painel-confirmacoes.html", // acesso direto via link secreto gerado em SQL 04
     reconhecerNavegador: true, // FIXO nesta versão: token local por navegador/evento
     bloquearNovoCadastro: true, // FIXO nesta versão: bloqueio de novo nome
     permitirAlterarResposta: true,
     permitirEditarNome: false, // FIXO nesta versão: nome imutável após confirmação
     permitirAcompanhantes: true,
-    maxAcompanhantes: 4  // número adicional à pessoa titular, até 20; replicar no SQL
+    coletarFaixaEtaria: true,
+    exigirNomeAcompanhantes: true,
+    exigirParentescoAcompanhantes: true,
+    maxAcompanhantes: 3  // número adicional à pessoa titular, até 20; replicar no SQL
   },
 
   // E-MAIL: no arquivo supabase/sql/03-configurar-notificacoes-email.sql,
