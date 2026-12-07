@@ -77,8 +77,8 @@
               <label id="rsvpPeopleLabel" for="rsvpPeople">Quantos acompanhantes você levará?</label>
               <p id="rsvpLimitNote" class="rsvp-note"></p>
               <select id="rsvpPeople"></select>
-              <div id="rsvpFreeControls" hidden><button type="button" class="rsvp-secondary" id="rsvpAdd">+ Adicionar acompanhante</button></div>
               <div id="rsvpCompanions"></div>
+              <div id="rsvpFreeControls" hidden><button type="button" class="rsvp-secondary" id="rsvpAdd">+ Adicionar acompanhante</button></div>
             </div>
             <button class="rsvp-primary" id="rsvpSave" type="submit">Salvar minha resposta</button>
           </form>
@@ -113,6 +113,13 @@
       previous.push({nome:'',parentesco:'',faixa_etaria:''});
       get('#rsvpPeople',overlay).value=String(previous.length);
       renderCompanions(previous);
+      // Bring the new companion into view without focusing a field or opening the keyboard.
+      const card=get('.rsvp-card',overlay);
+      const added=get('#rsvpCompanions',overlay).lastElementChild;
+      if(card&&added){
+        const a=added.getBoundingClientRect(), b=card.getBoundingClientRect();
+        if(a.bottom>b.bottom-12||a.top<b.top+12)card.scrollTop+=a.top-b.top-12;
+      }
     });
     window.addEventListener('resize',syncViewport,{passive:true});
     window.visualViewport?.addEventListener('resize',syncViewport,{passive:true});
