@@ -52,7 +52,7 @@
     if (state.mounted) return;
     const stage = get('#stage');
     if (!stage) throw Error('Área principal do convite não encontrada.');
-    stage.insertAdjacentHTML('beforeend', `
+    document.body.insertAdjacentHTML('beforeend', `
       <div id="rsvpScrim" class="rsvp-scrim" role="dialog" aria-modal="true"
         aria-labelledby="rsvpTitle" hidden>
         <div class="rsvp-card">
@@ -74,10 +74,10 @@
             </fieldset>
             <div id="rsvpAgeWrap" hidden></div>
             <div id="rsvpPeopleWrap" hidden>
-              <label for="rsvpPeople">Quantos acompanhantes você levará?</label>
+              <label id="rsvpPeopleLabel" for="rsvpPeople">Quantos acompanhantes você levará?</label>
               <p id="rsvpLimitNote" class="rsvp-note"></p>
               <select id="rsvpPeople"></select>
-              <div id="rsvpFreeControls" hidden><button type="button" class="rsvp-secondary" id="rsvpRemove">− Remover</button><button type="button" class="rsvp-secondary" id="rsvpAdd">+ Adicionar acompanhante</button></div>
+              <div id="rsvpFreeControls" hidden><button type="button" class="rsvp-secondary" id="rsvpAdd">+ Adicionar acompanhante</button></div>
               <div id="rsvpCompanions"></div>
             </div>
             <button class="rsvp-primary" id="rsvpSave" type="submit">Salvar minha resposta</button>
@@ -107,10 +107,16 @@
       }
     });
     get('#rsvpRetry', overlay).addEventListener('click', refresh);
-    for(const [id,delta] of [['#rsvpAdd',1],['#rsvpRemove',-1]])get(id,overlay).addEventListener('click',()=>{
+    get('#rsvpAdd',overlay).addEventListener('click',()=>{
       if(!livre()||state.busy)return;
-      const count=get('#rsvpPeople',overlay);count.value=String(Math.max(0,Number(count.value||0)+delta));renderCompanions();
+      const previous=readCompanions();
+      previous.push({nome:'',parentesco:'',faixa_etaria:''});
+      get('#rsvpPeople',overlay).value=String(previous.length);
+      renderCompanions(previous);
     });
+    window.addEventListener('resize',syncViewport,{passive:true});
+    window.visualViewport?.addEventListener('resize',syncViewport,{passive:true});
+    window.visualViewport?.addEventListener('scroll',syncViewport,{passive:true});
     overlay.addEventListener('change', e => {
       if (e.target.name === 'attending') updatePeopleVisibility();
       if (e.target.id === 'rsvpPeople') renderCompanions();
@@ -118,6 +124,18 @@
     state.mounted = true;
   }
 
+  function syncViewport() {
+    if(!overlay||overlay.hidden)return;
+    const vv=window.visualViewport;
+    overlay.style.setProperty('--rsvp-height',(vv?.height||window.innerHeight)+'px');
+    overlay.style.setProperty('--rsvp-top',(vv?.offsetTop||0)+'px');
+    const card=get('.rsvp-card',overlay), active=document.activeElement;
+    if(card&&active&&card.contains(active)&&active.matches('input[type=text],select,textarea')){
+      const a=active.getBoundingClientRect(), b=card.getBoundingClientRect();
+      if(a.bottom>b.bottom-12)card.scrollTop+=a.bottom-b.bottom+12;
+      else if(a.top<b.top+12)card.scrollTop-=b.top+12-a.top;
+    }
+  }
   function showMessage(message, error = true) {
     const box = get('#rsvpMessages', overlay);
     box.textContent = message || '';
@@ -176,6 +194,20 @@
         select.addEventListener('change',()=>{al.hidden=age.hidden=!select.value;if(!select.value)age.value='';});
         box.append(al,age);
       }
+      if(livre()){
+        const remove=document.createElement('button');
+        remove.type='button';remove.className='rsvp-secondary rsvp-remove-inline';
+        remove.textContent='Remover acompanhante';
+        remove.setAttribute('aria-label','Remover acompanhante '+(i+1));
+        remove.addEventListener('click',()=>{
+          if(state.busy)return;
+          const previous=readCompanions();
+          previous.splice(i,1);
+          get('#rsvpPeople',overlay).value=String(previous.length);
+          renderCompanions(previous);
+        });
+        box.append(remove);
+      }
       wrap.append(box);
     }
   }
@@ -205,13 +237,18 @@
     const old=get('#rsvpPeople',overlay), limit=limite();
     const select=document.createElement(livre()?'input':'select');select.id='rsvpPeople';old.replaceWith(select);
     get('#rsvpFreeControls',overlay).hidden=!livre();
-    get('#rsvpLimitNote',overlay).textContent=livre()?'Adicione quantos acompanhantes desejar, além de você.':'Você pode levar até '+limit+' acompanhante(s), além de você.';
-    if(livre()){select.type='number';select.min='0';select.readOnly=true;select.setAttribute('aria-label','Quantidade de acompanhantes');}
+    const peopleLabel=get('#rsvpPeopleLabel',overlay);
+    peopleLabel.textContent=livre()?'Adicione acompanhantes':'Quantos acompanhantes você levará?';
+    if(livre())peopleLabel.removeAttribute('for');else peopleLabel.htmlFor='rsvpPeople';
+    const note=get('#rsvpLimitNote',overlay);note.hidden=livre();
+    note.textContent=livre()?'':'Você pode levar até '+limit+' acompanhante(s), além de você.';
+    if(livre()){select.type='hidden';select.hidden=true;}
     else for(let n=0;n<=limit;n++){const option=document.createElement('option');option.value=String(n);option.textContent=n===0?'Nenhum acompanhante':n+' acompanhante(s)';select.append(option);}
     select.value=String(isEdit&&attending?Math.min(limit,Math.max(0,state.registro.pessoas-1)):0);
     renderCompanions(isEdit?(state.registro.acompanhantes||[]):[]);
     updatePeopleVisibility();
-    if (!isEdit) name.focus({ preventScroll: true });
+    get('.rsvp-card',overlay).scrollTop=0;
+    syncViewport();
   }
   function renderSummary() {
     showMessage('');
@@ -278,6 +315,7 @@
   async function open() {
     mount();
     overlay.hidden = false;
+    syncViewport();
     get('#rsvpClose', overlay).focus({ preventScroll: true });
     if (!settingsOk()) {
       get('#rsvpForm', overlay).hidden = true;
