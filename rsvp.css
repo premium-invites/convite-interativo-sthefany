@@ -57,3 +57,11 @@
 #rsvpScrim .rsvp-remove-inline{margin-top:12px;min-height:44px;}
 #rsvpScrim #rsvpPeopleLabel{margin-top:14px;}
 #rsvpScrim #rsvpAdd{min-height:46px;}
+
+/* Ordem visual explícita: botão adicionar depois de todos os acompanhantes. */
+#rsvpScrim #rsvpPeopleWrap{display:flex;flex-direction:column;min-width:0;}
+#rsvpScrim #rsvpPeopleLabel{order:0;}
+#rsvpScrim #rsvpLimitNote{order:1;}
+#rsvpScrim #rsvpPeople{order:2;}
+#rsvpScrim #rsvpCompanions{order:3;min-width:0;}
+#rsvpScrim #rsvpFreeControls{order:4;}
