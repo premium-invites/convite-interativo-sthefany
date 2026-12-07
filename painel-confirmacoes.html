@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#192638">
-  <title>Lista de presença | Premium Invites Studio</title>
+  <title>Lista de presença | XV anos de Geovanna Correia</title>
   <style>
     :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark;
       --bg:#101729;--panel:#1e2a43;--line:#52627f;--text:#f5f7ff;--muted:#b8c8db;--accent:#ead6f5}
@@ -54,9 +54,9 @@
   <p id="notice" role="status" aria-live="polite" hidden></p>
   <section class="card" id="accessCard" hidden>
     <h2>Este painel precisa do link exclusivo</h2>
-    <p>Abra o endereço completo enviado pela Premium Invites. O link contém uma chave privada.
-    Não é necessário informar e-mail ou senha.</p>
-    <p class="fine">Por segurança, não encaminhe esse endereço a terceiros.</p>
+    <p>Abra o endereço completo que a Premium Invites compartilhou com você.
+    O link contém uma chave privada de acesso; não é necessário informar e-mail ou senha.</p>
+    <p class="fine">Por segurança, evite encaminhar esse endereço a outras pessoas.</p>
   </section>
   <section class="card" id="dashboard" hidden>
     <h2>Resumo das confirmações</h2>
@@ -64,6 +64,10 @@
       <div class="total"><b id="totalsYes">0</b><span>Pessoas confirmadas</span></div>
       <div class="total"><b id="totalsNo">0</b><span>Não comparecerão</span></div>
       <div class="total"><b id="totalsAll">0</b><span>Respostas registradas</span></div>
+      <div class="total"><b id="ageChildren">0</b><span>Crianças (0–10)</span></div>
+      <div class="total"><b id="ageTeens">0</b><span>Adolescentes (11–17)</span></div>
+      <div class="total"><b id="ageAdults">0</b><span>Adultos (18+)</span></div>
+      <div class="total"><b id="ageMissing">0</b><span>Faixa não informada</span></div>
     </div>
     <p class="fine" id="lastUpdate">Lista ainda não consultada</p>
     <div class="toolbar">
@@ -79,16 +83,16 @@
       <button id="xlsx" type="button">Baixar relatório Excel (.xlsx)</button>
       <button id="csv" type="button" class="secondary">CSV (dados brutos)</button>
     </div>
-    <p class="fine">O relatório Excel é formatado e inclui resumo, título e totais. CSV é apenas um arquivo técnico de dados brutos. Os downloads incluem todos os registros.</p>
+    <p class="fine">Recomendado: relatório Excel formatado, com resumo e totalizações. O CSV é apenas uma alternativa técnica, sem visual de planilha. Os downloads incluem todos os registros.</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Nome</th><th>Resposta</th><th>Acompanhantes</th><th>Total de pessoas</th><th>Registrado em</th><th>Alterado em</th></tr></thead>
+        <thead><tr><th>Nome</th><th>Resposta</th><th>Parentesco / vínculo</th><th>Titular responsável</th><th>Registrado em</th><th>Alterado em</th><th>Crianças (0–10)</th><th>Adolescentes (11–17)</th><th>Adultos (18+)</th><th>Não informada</th></tr></thead>
         <tbody id="rows"><tr><td colspan="6">Nenhum registro consultado.</td></tr></tbody>
       </table>
     </div>
   </section>
 </main>
-<script src="config.js"></script>
+<script src="config.js?v=sthefany-rsvp18"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 (() => {
@@ -146,22 +150,32 @@
       return false;
     } finally { btn.disabled = false; }
   }
+  const faixas=['crianca','adolescente','adulto'];
+  const idadeCols=r=>[...faixas.map(f=>r.presente&&r.faixa_etaria===f?1:0),r.presente&&!faixas.includes(r.faixa_etaria)?1:0];
+  function individuais(registro) {
+    const rows=[{...registro,parentesco:'Titular',titular:registro.nome}];
+    if(registro.presente)for(let i=0;i<Math.max(0,Number(registro.pessoas||0)-1);i++){
+      const a=registro.acompanhantes?.[i];
+      rows.push({...registro,nome:a?.nome||'Nome não informado',parentesco:a?.parentesco||'Vínculo não informado',titular:registro.nome,faixa_etaria:a?.faixa_etaria||null});
+    }
+    return rows;
+  }
   function filterRows() {
     const word = $('search').value.trim().toLocaleLowerCase('pt-BR');
     const selected = $('filter').value;
-    const visible = registros.filter(r =>
-      (!word || String(r.nome).toLocaleLowerCase('pt-BR').includes(word)) &&
+    const visible = registros.flatMap(individuais).filter(r =>
+      (!word || [r.nome,r.titular,r.parentesco].some(v=>String(v).toLocaleLowerCase('pt-BR').includes(word))) &&
       (selected === 'all' || (selected === 'yes') === r.presente)
     );
     const table = $('rows');
     table.replaceChildren();
     if (!visible.length) {
       const tr=document.createElement('tr'),td=document.createElement('td');
-      td.colSpan=6;td.textContent='Nenhuma resposta encontrada.';tr.append(td);table.append(tr);
+      td.colSpan=10;td.textContent='Nenhuma resposta encontrada.';tr.append(td);table.append(tr);
     }
     for (const r of visible) {
       const tr = document.createElement('tr');
-      for (const value of [r.nome,r.presente?'Confirmado':'Não irá',r.presente?Math.max(0,Number(r.pessoas||0)-1):0,r.pessoas,fmt(r.criado_em),fmt(r.atualizado_em)]) {
+      for (const value of [r.nome,r.presente?'Confirmado':'Não irá',r.parentesco,r.titular,fmt(r.criado_em),fmt(r.atualizado_em),...idadeCols(r)]) {
         const td=document.createElement('td');
         td.textContent=String(value ?? '');
         tr.append(td);
@@ -172,9 +186,11 @@
     $('totalsYes').textContent = String(registros.filter(x=>x.presente).reduce((sum,x)=>sum+Number(x.pessoas||0),0));
     $('totalsNo').textContent = String(registros.filter(x=>!x.presente).length);
     $('totalsAll').textContent = String(registros.length);
+    const counts=registros.flatMap(individuais).reduce((s,r)=>s.map((v,i)=>v+idadeCols(r)[i]),[0,0,0,0]);
+    ['ageChildren','ageTeens','ageAdults','ageMissing'].forEach((id,i)=>$(id).textContent=String(counts[i]));
   }
   function rowsForExport() {
-    return registros.map(r => [r.nome, r.presente?'Sim':'Não', r.presente?Math.max(0,Number(r.pessoas||0)-1):0, r.pessoas,fmt(r.criado_em),fmt(r.atualizado_em)]);
+    return registros.flatMap(individuais).map(r=>[r.nome,r.presente?'Sim':'Não',r.parentesco,r.titular,fmt(r.criado_em),fmt(r.atualizado_em),...idadeCols(r)]);
   }
   function saveFile(blob,name) {
     const href=URL.createObjectURL(blob),a=document.createElement('a');
@@ -191,62 +207,111 @@
     return '"'+str.replaceAll('"','""')+'"';
   }
   function exportCSV() {
-    const columns=['Nome','Confirmou presença','Acompanhantes','Número total de pessoas','Criado em','Atualizado em'];
+    const columns=['Nome','Confirmou presença','Parentesco / vínculo','Titular responsável','Criado em','Atualizado em','Crianças (0–10)','Adolescentes (11–17)','Adultos (18+)','Não informada'];
     const lines=[columns,...rowsForExport()].map(row=>row.map(csvSafe).join(';'));
     saveFile(new Blob(['\uFEFFsep=;\r\n'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),fileName('csv'));
   }
   async function exportXLSX() {
-    if(!window.ExcelJS){note('Excel indisponível neste navegador. Tente atualizar a página.',true);return}
+    if (!window.ExcelJS) {
+      note('A biblioteca Excel não carregou. Tente atualizar o painel ou use o CSV.',true);
+      return;
+    }
     const btn=$('xlsx');btn.disabled=true;
     try {
-      const book=new window.ExcelJS.Workbook();
-      book.creator='Premium Invites Studio';
-      book.title='Lista de presença — '+String(window.CONFIG?.nome||c.eventoId);
-      const sheet=book.addWorksheet('Presenças',{views:[{state:'frozen',ySplit:9}]});
-      sheet.columns=[{width:38},{width:23},{width:20},{width:23},{width:23},{width:23}];
-      const fill=(color)=>({type:'pattern',pattern:'solid',fgColor:{argb:'FF'+color}});
-      sheet.mergeCells('A1:F2');
-      const title=sheet.getCell('A1');title.value='PREMIUM INVITES  |  LISTA DE PRESENÇA';
-      title.fill=fill('15243C');title.font={name:'Aptos Display',size:17,bold:true,color:{argb:'FFFFFFFF'}};
+      const wb=new window.ExcelJS.Workbook();
+      wb.creator='Premium Invites Studio';
+      wb.title='Lista de presenças — '+String(window.CONFIG?.nome || c.eventoId);
+      wb.subject='Confirmações de presença';
+      const sh=wb.addWorksheet('Presenças',{views:[{state:'frozen',ySplit:9}]});
+      sh.columns=[
+        {key:'nome',width:36},{key:'resposta',width:23},
+        {key:'parentesco',width:24},{key:'titular',width:36},
+        {key:'criado',width:23},{key:'atualizado',width:23},...Array.from({length:4},()=>({width:23}))
+      ];
+      const navy='15243C', gold='EAD2A0', soft='F0E7D7';
+      const header=(row,start,end,value,fill,fontSize,fontColor)=>{
+        sh.mergeCells(start+row+':'+end+row);
+        const cell=sh.getCell(start+row);
+        cell.value=value;
+        cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+fill}};
+        cell.font={name:'Aptos Display',bold:true,size:fontSize,color:{argb:'FF'+fontColor}};
+        cell.alignment={vertical:'middle',horizontal:'left',indent:1};
+      };
+      sh.getRow(1).height=27;
+      sh.getRow(2).height=28;
+      sh.mergeCells('A1:J2');
+      const title=sh.getCell('A1');
+      title.value='PREMIUM INVITES  |  LISTA DE PRESENÇA';
+      title.font={name:'Aptos Display',bold:true,size:17,color:{argb:'FFFFFFFF'}};
+      title.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+navy}};
       title.alignment={vertical:'middle',horizontal:'left',indent:1};
-      sheet.getRow(1).height=25;sheet.getRow(2).height=29;
-      sheet.mergeCells('A3:F3');sheet.getCell('A3').value='Evento: '+String(window.CONFIG?.nome||c.eventoId);
-      sheet.getCell('A3').fill=fill('15243C');sheet.getCell('A3').font={name:'Aptos',size:12,bold:true,color:{argb:'FFEAD2A0'}};
-      sheet.getRow(3).height=27;
-      const present=registros.filter(r=>r.presente===true);
-      const people=present.reduce((sum,r)=>sum+Number(r.pessoas||0),0);
-      const companions=present.reduce((sum,r)=>sum+Math.max(0,Number(r.pessoas||0)-1),0);
-      const boxes=[['A','B','PESSOAS CONFIRMADAS',people],['C','D','ACOMPANHANTES',companions],['E','F','RESPOSTAS',registros.length]];
-      for(const [a,b,label,value] of boxes){
-        sheet.mergeCells(a+'5:'+b+'5');sheet.mergeCells(a+'6:'+b+'6');
-        sheet.getCell(a+'5').value=label;sheet.getCell(a+'6').value=value;
-        for(const n of [5,6]){sheet.getCell(a+n).fill=fill('F0E7D7');sheet.getCell(a+n).alignment={horizontal:'center',vertical:'middle'}}
-        sheet.getCell(a+'5').font={bold:true,size:10,color:{argb:'FF34445A'}};
-        sheet.getCell(a+'6').font={bold:true,size:19,color:{argb:'FF15243C'}};
+      sh.getRow(3).height=27;
+      header(3,'A','J','Evento: '+String(window.CONFIG?.nome || c.eventoId),navy,12,gold);
+      const present=registros.filter(r=>r.presente);
+      const people=present.reduce((n,r)=>n+Number(r.pessoas||0),0);
+      const companions=present.reduce((n,r)=>n+Math.max(0,Number(r.pessoas||0)-1),0);
+      const labels=[['A','B','PESSOAS CONFIRMADAS',people],
+        ['C','D','ACOMPANHANTES',companions],
+        ['E','F','RESPOSTAS REGISTRADAS',registros.length]];
+      sh.getRow(5).height=26;sh.getRow(6).height=36;
+      for(const [colA,colB,label,total] of labels){
+        sh.mergeCells(colA+'5:'+colB+'5');
+        sh.mergeCells(colA+'6:'+colB+'6');
+        for(const row of [5,6]){
+          const cell=sh.getCell(colA+row);
+          cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+soft}};
+          cell.alignment={horizontal:'center',vertical:'middle'};
+        }
+        const lbl=sh.getCell(colA+'5');
+        lbl.value=label;
+        lbl.font={name:'Aptos',bold:true,size:10,color:{argb:'FF34445A'}};
+        const val=sh.getCell(colA+'6');
+        val.value=total;
+        val.font={name:'Aptos Display',bold:true,size:19,color:{argb:'FF'+navy}};
       }
-      sheet.getRow(5).height=26;sheet.getRow(6).height=38;
-      sheet.mergeCells('A8:F8');sheet.getCell('A8').value='CONFIRMAÇÕES  •  '+(registros.length-present.length)+' não comparecerão';
-      sheet.getCell('A8').fill=fill('15243C');sheet.getCell('A8').font={bold:true,color:{argb:'FFFFFFFF'}};
-      sheet.getRow(8).height=28;
-      sheet.getRow(9).values=['NOME COMPLETO','RESPOSTA','ACOMPANHANTES','TOTAL DE PESSOAS','CADASTRADO EM','ATUALIZADO EM'];
-      sheet.getRow(9).height=31;
-      sheet.getRow(9).eachCell(c=>{c.fill=fill('15243C');c.font={bold:true,color:{argb:'FFFFFFFF'},size:10};c.alignment={vertical:'middle',wrapText:true}});
-      for(const [i,r] of registros.entries()){
-        const yes=r.presente===true, num=yes?Number(r.pessoas||1):0;
-        const row=sheet.addRow([String(r.nome||''),yes?'CONFIRMADO':'NÃO COMPARECERÁ',yes?Math.max(0,num-1):0,num,fmt(r.criado_em),fmt(r.atualizado_em)]);
-        row.height=25;row.eachCell((cell,col)=>{cell.fill=fill(i%2?'E8EFF7':'F5F7FA');cell.font={size:10,color:{argb:'FF263445'}};cell.alignment={vertical:'middle',horizontal:col===3||col===4?'center':'left'}});
-        row.getCell(2).fill=fill(yes?'DBF2E7':'F0E7D7');row.getCell(2).font={bold:true,size:10,color:{argb:yes?'FF166B48':'FF8C3426'}};
+      sh.getRow(8).height=28;
+      header(8,'A','J','CONFIRMAÇÕES  •  '+(registros.length-present.length)+' não comparecerão',navy,11,'FFFFFF');
+      const heads=['NOME COMPLETO','RESPOSTA','VÍNCULO','TITULAR RESPONSÁVEL','CADASTRADO EM','ATUALIZADO EM','CRIANÇAS (0–10)','ADOLESCENTES (11–17)','ADULTOS (18+)','NÃO INFORMADA'];
+      sh.getRow(9).values=heads;sh.getRow(9).height=31;
+      sh.getRow(9).eachCell(cell=>{
+        cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+navy}};
+        cell.font={name:'Aptos',bold:true,size:10,color:{argb:'FFFFFFFF'}};
+        cell.alignment={vertical:'middle',wrapText:true};
+      });
+      const listaIndividual=registros.flatMap(individuais);
+      for(const [index,r] of listaIndividual.entries()){
+        const yes=r.presente===true;
+        const num=yes?Number(r.pessoas||1):0;
+        const row=sh.addRow([
+          String(r.nome||''), yes?'CONFIRMADO':'NÃO COMPARECERÁ',
+          r.parentesco,r.titular,
+          fmt(r.criado_em),fmt(r.atualizado_em),...idadeCols(r)
+        ]);
+        row.height=25;
+        row.eachCell((cell,col)=>{
+          cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+(index%2?'E8EFF7':'F5F7FA')}};
+          cell.font={name:'Aptos',size:10,color:{argb:'FF263445'}};
+          cell.alignment={vertical:'middle',wrapText:col===1};
+          if(col===3||col===4)cell.alignment={vertical:'middle',horizontal:'center'};
+        });
+        const status=row.getCell(2);
+        status.fill={type:'pattern',pattern:'solid',fgColor:{argb:yes?'FFDBF2E7':'FFF0E7D7'}};
+        status.font={name:'Aptos',bold:true,size:10,color:{argb:yes?'FF166B48':'FF8C3426'}};
       }
-      const last=Math.max(10,9+registros.length);
-      sheet.autoFilter={from:{row:9,column:1},to:{row:last,column:6}};
-      sheet.mergeCells('A'+(last+2)+':F'+(last+2));
-      sheet.getCell('A'+(last+2)).value='Total de pessoas inclui o convidado principal. Relatório gerado em '+fmt(new Date().toISOString());
-      sheet.getCell('A'+(last+2)).font={italic:true,size:9,color:{argb:'FF6B7280'}};
-      sheet.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};
-      const buffer=await book.xlsx.writeBuffer();
-      saveFile(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fileName('xlsx'));
-      note('Relatório Excel formatado exportado.');
-    }catch(err){note('Falha ao gerar Excel: '+err.message,true)}
+      sh.autoFilter={from:{row:9,column:1},to:{row:Math.max(10,9+listaIndividual.length),column:10}};
+      const sumRow=Math.max(10,9+listaIndividual.length)+1;
+      sh.getCell('A'+sumRow).value='TOTAL POR FAIXA ETÁRIA';
+      ['G','H','I','J'].forEach((col,i)=>{const result=listaIndividual.reduce((n,r)=>n+idadeCols(r)[i],0);const cell=sh.getCell(col+sumRow);cell.value={formula:'SUM('+col+'10:'+col+Math.max(10,9+listaIndividual.length)+')',result};cell.font={bold:true};});
+      const footer=sumRow+2;
+      sh.mergeCells('A'+footer+':J'+footer);
+      sh.getCell('A'+footer).value='Uma linha por pessoa (titular e acompanhantes). Relatório gerado em '+fmt(new Date().toISOString())+'.';
+      sh.getCell('A'+footer).font={name:'Aptos',italic:true,size:9,color:{argb:'FF6B7280'}};
+      sh.getRow(footer).height=23;
+      sh.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};
+      const bytes=await wb.xlsx.writeBuffer();
+      saveFile(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fileName('xlsx'));
+      note('Relatório Excel formatado exportado com sucesso.');
+    }catch(err){note('Não foi possível gerar Excel: '+err.message,true)}
     finally{btn.disabled=false}
   }
   async function init() {
