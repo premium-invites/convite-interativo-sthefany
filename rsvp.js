@@ -18,7 +18,8 @@
     for(const [v,label] of [['','Selecione a faixa etária'],...Object.entries(faixas)]){const opt=document.createElement('option');opt.value=v;opt.textContent=label;select.append(opt);}
     select.value=value||'';return select;
   }
-  const limite = () => regras().permitirAcompanhantes ? Math.max(0,Math.min(20,Math.floor(Number(regras().maxAcompanhantes)||0))) : 0;
+  const livre=()=>regras().permitirAcompanhantes===true && regras().semLimiteAcompanhantes===true;
+  const limite = () => regras().permitirAcompanhantes ? (livre()?Infinity:Math.max(0,Math.min(20,Math.floor(Number(regras().maxAcompanhantes)||0)))) : 0;
 
   function settingsOk() {
     const c = config();
@@ -76,6 +77,7 @@
               <label for="rsvpPeople">Quantos acompanhantes você levará?</label>
               <p id="rsvpLimitNote" class="rsvp-note"></p>
               <select id="rsvpPeople"></select>
+              <div id="rsvpFreeControls" hidden><button type="button" class="rsvp-secondary" id="rsvpRemove">− Remover</button><button type="button" class="rsvp-secondary" id="rsvpAdd">+ Adicionar acompanhante</button></div>
               <div id="rsvpCompanions"></div>
             </div>
             <button class="rsvp-primary" id="rsvpSave" type="submit">Salvar minha resposta</button>
@@ -105,6 +107,10 @@
       }
     });
     get('#rsvpRetry', overlay).addEventListener('click', refresh);
+    for(const [id,delta] of [['#rsvpAdd',1],['#rsvpRemove',-1]])get(id,overlay).addEventListener('click',()=>{
+      if(!livre()||state.busy)return;
+      const count=get('#rsvpPeople',overlay);count.value=String(Math.max(0,Number(count.value||0)+delta));renderCompanions();
+    });
     overlay.addEventListener('change', e => {
       if (e.target.name === 'attending') updatePeopleVisibility();
       if (e.target.id === 'rsvpPeople') renderCompanions();
@@ -196,16 +202,12 @@
     get(`input[name="attending"][value="${attending ? 'yes' : 'no'}"]`, overlay).checked = true;
     const ageWrap=get('#rsvpAgeWrap',overlay);ageWrap.replaceChildren();
     if(coleta()){const lab=document.createElement('label');lab.htmlFor='rsvpAgeTitular';lab.textContent='Sua faixa etária';ageWrap.append(lab,ageSelect(lab.htmlFor,isEdit?state.registro.faixa_etaria:''));}
-    const select = get('#rsvpPeople', overlay);
-    select.replaceChildren();
-    const limit=limite();
-    get('#rsvpLimitNote',overlay).textContent='Você pode levar até '+limit+' acompanhante(s), além de você.';
-    for (let n = 0; n <= limit; n++) {
-      const option = document.createElement('option');
-      option.value = String(n);
-      option.textContent = n === 0 ? 'Nenhum acompanhante' : `${n} ${n === 1 ? 'acompanhante' : 'acompanhantes'}`;
-      select.append(option);
-    }
+    const old=get('#rsvpPeople',overlay), limit=limite();
+    const select=document.createElement(livre()?'input':'select');select.id='rsvpPeople';old.replaceWith(select);
+    get('#rsvpFreeControls',overlay).hidden=!livre();
+    get('#rsvpLimitNote',overlay).textContent=livre()?'Adicione quantos acompanhantes desejar, além de você.':'Você pode levar até '+limit+' acompanhante(s), além de você.';
+    if(livre()){select.type='number';select.min='0';select.readOnly=true;select.setAttribute('aria-label','Quantidade de acompanhantes');}
+    else for(let n=0;n<=limit;n++){const option=document.createElement('option');option.value=String(n);option.textContent=n===0?'Nenhum acompanhante':n+' acompanhante(s)';select.append(option);}
     select.value=String(isEdit&&attending?Math.min(limit,Math.max(0,state.registro.pessoas-1)):0);
     renderCompanions(isEdit?(state.registro.acompanhantes||[]):[]);
     updatePeopleVisibility();
