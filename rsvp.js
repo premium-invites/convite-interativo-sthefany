@@ -184,6 +184,8 @@
   }
   function renderCompanions(previous=readCompanions()) {
     const wrap=get('#rsvpCompanions',overlay);
+    // Garante a posição do botão mesmo após qualquer atualização da lista.
+    wrap.after(get('#rsvpFreeControls',overlay));
     wrap.replaceChildren();
     const count=Number(get('#rsvpPeople',overlay).value||0);
     for(let i=0;i<count;i++){
