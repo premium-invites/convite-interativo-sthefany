@@ -27,7 +27,7 @@ window.CONFIG = {
     numero: "+559881088655", // DDI + DDD + número, APENAS DÍGITOS, ex.: 5588999999999
     mensagem: "Olá! Gostaria de confirmar minha presença no aniversário da Sthefany."
   },
-  mapa: "", // URL completa do Google Maps
+  mapa: "https://maps.google.com/?q=-15.879415,-48.057095", // URL completa do Google Maps
   contatoStudio: {
     numero: "+5588988692212", // WhatsApp do estúdio para o pop-up Info
     mensagem: "Olá! Vim pelo convite da Sthefany e gostaria conhecer os convites da Premium Invites."
