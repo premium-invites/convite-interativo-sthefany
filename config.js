@@ -75,7 +75,7 @@ window.CONFIG = {
     dresscode: true,
     presentes: true,
     contagem: false,
-    pix: false
+    pix: true
   },
 
   // 5. ARQUIVOS DAS ARTES (troque-os preservando os nomes para facilitar)
@@ -128,7 +128,7 @@ window.CONFIG = {
 
   // 8. PIX (botão em tela de presentes ou na página principal)
   pix: {
-    chave: "", // somente se funcionalidade pix estiver ativa
+    chave: "61996239351", // somente se funcionalidade pix estiver ativa
     tela: "presentes", // "presentes" ou "principal"
     texto: "Copiar chave Pix"
   },
