@@ -147,6 +147,8 @@ window.CONFIG = {
   // Nenhuma destas posições precisa ser alterada para os botões Glass automáticos.
   // Copie estes dois blocos e substitua os correspondentes no config.js.
 // IMPORTANTE: mantenha principal.layout: "manual" para respeitar as posições editadas.
+// Copie estes dois blocos e substitua os correspondentes no config.js.
+// IMPORTANTE: mantenha principal.layout: "manual" para respeitar as posições editadas.
 hotspots: {
   "confirm": {
     "left": 19.42,
@@ -191,10 +193,10 @@ hotspots: {
     "height": 13.5
   },
   "pix": {
-    "left": 23,
-    "top": 80,
-    "width": 54,
-    "height": 7
+    "left": 53.07,
+    "top": 74.64,
+    "width": 23.93,
+    "height": 10.21
   },
   "voltarManual": {
     "left": 25.24,
